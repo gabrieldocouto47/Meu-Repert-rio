@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Repertório</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f0f12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Repertório">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f0f12;
+    --surface:   #18181e;
+    --surface2:  #222229;
+    --border:    #2e2e38;
+    --accent:    #c8a96e;
+    --accent2:   #7c6fcd;
+    --text:      #e8e6e0;
+    --muted:     #7a7a88;
+    --green:     #5bbf8a;
+    --yellow:    #d4a843;
+    --red:       #e06868;
+    --radius:    10px;
+  }
+
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+
+  /* HEADER */
+  header {
+    padding: 28px 32px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-top {
+    display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px;
+  }
+  .header-top h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem; font-weight: 400; color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+  .header-top span {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .header-controls {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 180px; }
+  .search-wrap input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px 8px 36px;
+    border-radius: var(--radius); font-size: 0.85rem; outline: none;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent2); }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+
+  select {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: var(--radius);
+    font-size: 0.85rem; outline: none; cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: border-color 0.2s;
+  }
+  select:focus { border-color: var(--accent2); }
+
+  .btn {
+    padding: 8px 16px; border-radius: var(--radius); font-size: 0.85rem;
+    font-family: 'Inter', sans-serif; font-weight: 500; cursor: pointer;
+    border: none; transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-accent { background: var(--accent); color: #1a1408; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+
+  /* TABS */
+  .tabs-wrap { display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-bottom: 0; }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 8px 18px; border-radius: 8px 8px 0 0;
+    font-size: 0.82rem; font-weight: 500; cursor: pointer;
+    white-space: nowrap; border: 1px solid transparent;
+    border-bottom: none; color: var(--muted);
+    transition: color 0.2s, background 0.2s;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: var(--surface); border-color: var(--border);
+    color: var(--accent); border-bottom: 1px solid var(--surface);
+    margin-bottom: -1px; position: relative; z-index: 1;
+  }
+  .tab-add {
+    padding: 6px 12px; color: var(--accent2); font-size: 1.1rem;
+    cursor: pointer; border-radius: 8px; transition: background 0.2s;
+  }
+  .tab-add:hover { background: var(--surface2); }
+
+  /* MAIN */
+  main { padding: 24px 32px; min-height: calc(100vh - 140px); }
+
+  /* EMPTY STATE */
+  .empty {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px; padding: 80px 20px;
+    color: var(--muted); text-align: center;
+  }
+  .empty svg { opacity: 0.3; }
+  .empty p { font-size: 0.9rem; max-width: 240px; line-height: 1.6; }
+
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+    display: flex; flex-direction: column;
+  }
+  .card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+  .card-art {
+    width: 100%; aspect-ratio: 1;
+    background: var(--surface2);
+    position: relative; overflow: hidden;
+  }
+  .card-art img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block;
+  }
+  .card-art .art-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--surface2) 0%, #1e1e28 100%);
+    font-size: 2.5rem;
+  }
+  .card-status-dot {
+    position: absolute; top: 8px; right: 8px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+  .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .card-title {
+    font-size: 0.88rem; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-artist { font-size: 0.75rem; color: var(--muted); }
+  .card-album { font-size: 0.72rem; color: var(--muted); font-style: italic;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; padding: 2px 7px; border-radius: 4px;
+    letter-spacing: 0.03em; font-weight: 400;
+  }
+  .tag-key { background: #1e2030; color: var(--accent2); }
+  .tag-diff-easy { background: #0f2319; color: var(--green); }
+  .tag-diff-medio { background: #2a1f0a; color: var(--yellow); }
+  .tag-diff-dificil { background: #2a1010; color: var(--red); }
+  .card-notes { font-size: 0.72rem; color: var(--muted); margin-top: 4px; font-style: italic;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* STATUS DOT COLORS */
+  .dot-sei { background: var(--green); }
+  .dot-revisando { background: var(--yellow); }
+  .dot-aprendendo { background: var(--accent2); }
+
+  /* MODAL OVERLAY */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); z-index: 200;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px; width: 100%; max-width: 500px;
+    max-height: 90vh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .modal h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem; font-weight: 400; color: var(--accent);
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.78rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+  .field input, .field textarea, .field select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 12px; border-radius: 8px;
+    font-size: 0.88rem; font-family: 'Inter', sans-serif; outline: none;
+    transition: border-color 0.2s; width: 100%;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent2); }
+  .field textarea { resize: vertical; min-height: 70px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+  .art-preview {
+    width: 64px; height: 64px; border-radius: 6px; object-fit: cover;
+    border: 1px solid var(--border);
+  }
+  .art-row { display: flex; align-items: center; gap: 12px; }
+  .art-status { font-size: 0.75rem; color: var(--muted); }
+
+  /* GENRE MODAL */
+  .genre-modal { max-width: 380px; }
+
+  /* LEGEND */
+  .legend {
+    display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* LOADING SPINNER */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent2);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 600px) {
+    header { padding: 16px 16px 0; }
+    main { padding: 16px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .header-top h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Meu Repertório</h1>
+    <span id="song-count">0 músicas</span>
+  </div>
+  <div class="header-controls">
+    <div class="search-wrap">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-input" placeholder="Buscar música, artista...">
+    </div>
+    <select id="album-filter"><option value="">Todos os álbuns</option></select>
+    <select id="status-filter">
+      <option value="">Todos os status</option>
+      <option value="sei">Sei</option>
+      <option value="revisando">Revisando</option>
+      <option value="aprendendo">Aprendendo</option>
+    </select>
+    <button class="btn btn-accent" onclick="openAddModal()">+ Adicionar</button>
+  </div>
+  <div class="tabs-wrap" id="tabs-wrap"></div>
+</header>
+
+<main>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Sei</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div> Revisando</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> Aprendendo</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="song-overlay">
+  <div class="modal">
+    <h2 id="modal-title">Nova música</h2>
+    <input type="hidden" id="edit-id">
+
+    <div class="art-row">
+      <img id="art-preview" class="art-preview" src="" alt="" style="display:none">
+      <div class="art-status" id="art-status">A capa aparece após preencher artista e álbum.</div>
+      <div id="art-spinner" style="display:none"><div class="spinner"></div></div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Música *</label>
+        <input type="text" id="f-title" placeholder="Nome da música">
+      </div>
+      <div class="field">
+        <label>Artista *</label>
+        <input type="text" id="f-artist" placeholder="Ex: John Mayer" oninput="scheduleArtFetch()">
+      </div>
+    </div>
+    <div class="field">
+      <label>Álbum</label>
+      <input type="text" id="f-album" placeholder="Ex: Continuum" oninput="scheduleArtFetch()">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Tom / Afinação</label>
+        <input type="text" id="f-key" placeholder="Ex: Am, D, Drop D">
+      </div>
+      <div class="field">
+        <label>Dificuldade</label>
+        <select id="f-diff">
+          <option value="">—</option>
+          <option value="facil">Fácil</option>
+          <option value="medio">Médio</option>
+          <option value="dificil">Difícil</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Status</label>
+        <select id="f-status">
+          <option value="aprendendo">Aprendendo</option>
+          <option value="revisando">Revisando</option>
+          <option value="sei">Sei</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Estilo</label>
+        <select id="f-genre"></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Notas pessoais</label>
+      <textarea id="f-notes" placeholder="Dicas, acordes especiais, observações..."></textarea>
+    </div>
+    <div class="field">
+      <label>URL da capa (opcional)</label>
+      <input type="text" id="f-art" placeholder="Cole uma URL de imagem se quiser personalizar">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('song-overlay')">Cancelar</button>
+      <button class="btn btn-danger" id="btn-delete" onclick="deleteSong()" style="display:none">Excluir</button>
+      <button class="btn btn-accent" onclick="saveSong()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENRE MODAL -->
+<div class="overlay" id="genre-overlay">
+  <div class="modal genre-modal">
+    <h2>Novo estilo</h2>
+    <div class="field">
+      <label>Nome do estilo</label>
+      <input type="text" id="new-genre-name" placeholder="Ex: Classical, Funk, Reggae...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('genre-overlay')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveGenre()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STORAGE ──────────────────────────────────────────────────────────────────
+const KEY_SONGS   = 'rep_songs';
+const KEY_GENRES  = 'rep_genres';
+
+const defaultGenres = ['Bossa Nova / MPB', 'Blues / Rock', 'Jazz', 'Samba / Choro', 'Folk / Soul / R&B'];
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+let genres = load(KEY_GENRES, [...defaultGenres]);
+let songs  = load(KEY_SONGS, []);
+let activeGenre = genres[0];
+
+// ─── ART FETCH (iTunes / Last.fm public) ─────────────────────────────────────
+let artFetchTimer = null;
+function scheduleArtFetch() {
+  clearTimeout(artFetchTimer);
+  artFetchTimer = setTimeout(fetchArt, 900);
+}
+
+async function fetchArt() {
+  const artist = document.getElementById('f-artist').value.trim();
+  const album  = document.getElementById('f-album').value.trim();
+  const manualUrl = document.getElementById('f-art').value.trim();
+  if (manualUrl) return; // user already set one
+  if (!artist) return;
+
+  const query = album ? `${artist} ${album}` : artist;
+  const spinner = document.getElementById('art-spinner');
+  const status  = document.getElementById('art-status');
+  const preview = document.getElementById('art-preview');
+
+  spinner.style.display = 'block';
+  status.textContent = 'Buscando capa...';
+
+  try {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=album&limit=5`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.results && data.results.length > 0) {
+      let art = data.results[0].artworkUrl100.replace('100x100', '400x400');
+      preview.src = art;
+      preview.style.display = 'block';
+      status.textContent = 'Capa encontrada ✓';
+      document.getElementById('f-art').value = art;
+    } else {
+      preview.style.display = 'none';
+      status.textContent = 'Capa não encontrada — cole uma URL manualmente.';
+    }
+  } catch {
+    status.textContent = 'Não foi possível buscar a capa.';
+  } finally {
+    spinner.style.display = 'none';
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderTabs() {
+  const wrap = document.getElementById('tabs-wrap');
+  wrap.innerHTML = '';
+  genres.forEach(g => {
+    const t = document.createElement('div');
+    t.className = 'tab' + (g === activeGenre ? ' active' : '');
+    t.textContent = g;
+    t.onclick = () => { activeGenre = g; renderTabs(); renderGrid(); };
+    wrap.appendChild(t);
+  });
+  const add = document.createElement('div');
+  add.className = 'tab-add'; add.title = 'Novo estilo';
+  add.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`;
+  add.onclick = () => openGenreModal();
+  wrap.appendChild(add);
+}
+
+function getFiltered() {
+  const q   = document.getElementById('search-input').value.toLowerCase();
+  const alb = document.getElementById('album-filter').value;
+  const st  = document.getElementById('status-filter').value;
+  return songs.filter(s =>
+    s.genre === activeGenre &&
+    (!q   || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)) &&
+    (!alb || s.album === alb) &&
+    (!st  || s.status === st)
+  );
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const list = getFiltered();
+  // Count badge
+  const total = songs.filter(s => s.genre === activeGenre).length;
+  document.getElementById('song-count').textContent =
+    `${total} música${total !== 1 ? 's' : ''}`;
+
+  // Album filter options
+  const albumSel = document.getElementById('album-filter');
+  const prevAlb = albumSel.value;
+  const albums = [...new Set(songs.filter(s => s.genre === activeGenre && s.album).map(s => s.album))].sort();
+  albumSel.innerHTML = '<option value="">Todos os álbuns</option>';
+  albums.forEach(a => {
+    const o = document.createElement('option');
+    o.value = a; o.textContent = a;
+    if (a === prevAlb) o.selected = true;
+    albumSel.appendChild(o);
+  });
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+      <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <p>Nenhuma música aqui ainda.<br>Clique em <strong>+ Adicionar</strong> para começar.</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  list.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.onclick = () => openEditModal(s.id);
+
+    const dotClass = { sei: 'dot-sei', revisando: 'dot-revisando', aprendendo: 'dot-aprendendo' }[s.status] || '';
+    const artHtml = s.art
+      ? `<img src="${escHtml(s.art)}" alt="${escHtml(s.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+      : '';
+    const placeholderHtml = `<div class="art-placeholder" style="${s.art ? 'display:none' : ''}">${genreEmoji(s.genre)}</div>`;
+
+    const diffTag = s.difficulty
+      ? `<span class="tag tag-diff-${s.difficulty}">${s.difficulty === 'facil' ? 'fácil' : s.difficulty}</span>` : '';
+    const keyTag = s.key ? `<span class="tag tag-key">${escHtml(s.key)}</span>` : '';
+
+    card.innerHTML = `
+      <div class="card-art">
+        ${artHtml}${placeholderHtml}
+        <div class="card-status-dot ${dotClass}"></div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${escHtml(s.title)}</div>
+        <div class="card-artist">${escHtml(s.artist)}</div>
+        ${s.album ? `<div class="card-album">${escHtml(s.album)}</div>` : ''}
+        <div class="card-tags">${keyTag}${diffTag}</div>
+        ${s.notes ? `<div class="card-notes">${escHtml(s.notes)}</div>` : ''}
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function genreEmoji(g) {
+  if (!g) return '🎵';
+  const l = g.toLowerCase();
+  if (l.includes('bossa') || l.includes('mpb')) return '🎶';
+  if (l.includes('blues') || l.includes('rock')) return '🎸';
+  if (l.includes('jazz')) return '🎷';
+  if (l.includes('samba') || l.includes('choro')) return '🪗';
+  if (l.includes('folk') || l.includes('soul') || l.includes('r&b')) return '🎙️';
+  return '🎵';
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function populateGenreSelect() {
+  const sel = document.getElementById('f-genre');
+  sel.innerHTML = '';
+  genres.forEach(g => {
+    const o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o);
+  });
+  sel.value = activeGenre;
+}
+
+function openAddModal() {
+  document.getElementById('edit-id').value = '';
+  document.getElementById('modal-title').textContent = 'Nova música';
+  document.getElementById('btn-delete').style.display = 'none';
+  ['f-title','f-artist','f-album','f-key','f-notes','f-art'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-diff').value = '';
+  document.getElementById('f-status').value = 'aprendendo';
+  document.getElementById('art-preview').style.display = 'none';
+  document.getElementById('art-status').textContent = 'A capa aparece após preencher artista e álbum.';
+  populateGenreSelect();
+  document.getElementById('song-overlay').classList.add('open');
+  document.getElementById('f-title').focus();
+}
+
+function openEditModal(id) {
+  const s = songs.find(x => x.id === id); if (!s) return;
+  document.getElementById('edit-id').value = id;
+  document.getElementById('modal-title').textContent = 'Editar música';
+  document.getElementById('btn-delete').style.display = 'block';
+  document.getElementById('f-title').value  = s.title || '';
+  document.getElementById('f-artist').value = s.artist || '';
+  document.getElementById('f-album').value  = s.album || '';
+  document.getElementById('f-key').value    = s.key || '';
+  document.getElementById('f-notes').value  = s.notes || '';
+  document.getElementById('f-art').value    = s.art || '';
+  document.getElementById('f-diff').value   = s.difficulty || '';
+  document.getElementById('f-status').value = s.status || 'aprendendo';
+  const preview = document.getElementById('art-preview');
+  if (s.art) { preview.src = s.art; preview.style.display = 'block'; document.getElementById('art-status').textContent = 'Capa carregada.'; }
+  else { preview.style.display = 'none'; document.getElementById('art-status').textContent = 'Sem capa.'; }
+  populateGenreSelect();
+  document.getElementById('f-genre').value = s.genre || activeGenre;
+  document.getElementById('song-overlay').classList.add('open');
+}
+
+function saveSong() {
+  const title  = document.getElementById('f-title').value.trim();
+  const artist = document.getElementById('f-artist').value.trim();
+  if (!title || !artist) { alert('Preencha pelo menos o nome da música e o artista.'); return; }
+
+  const id = document.getElementById('edit-id').value;
+  const song = {
+    id:         id || crypto.randomUUID(),
+    title,
+    artist,
+    album:      document.getElementById('f-album').value.trim(),
+    key:        document.getElementById('f-key').value.trim(),
+    notes:      document.getElementById('f-notes').value.trim(),
+    art:        document.getElementById('f-art').value.trim(),
+    difficulty: document.getElementById('f-diff').value,
+    status:     document.getElementById('f-status').value,
+    genre:      document.getElementById('f-genre').value,
+    updatedAt:  Date.now(),
+  };
+
+  if (id) {
+    const idx = songs.findIndex(s => s.id === id);
+    if (idx !== -1) songs[idx] = song;
+  } else {
+    songs.push(song);
+  }
+
+  save(KEY_SONGS, songs);
+  closeModal('song-overlay');
+  renderGrid();
+}
+
+function deleteSong() {
+  const id = document.getElementById('edit-id').value;
+  if (!id) return;
+  if (!confirm('Excluir esta música?')) return;
+  songs = songs.filter(s => s.id !== id);
+  save(KEY_SONGS, songs);
+  closeModal('song-overlay');
+  renderGrid();
+}
+
+function openGenreModal() {
+  document.getElementById('new-genre-name').value = '';
+  document.getElementById('genre-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('new-genre-name').focus(), 100);
+}
+
+function saveGenre() {
+  const name = document.getElementById('new-genre-name').value.trim();
+  if (!name) return;
+  if (genres.includes(name)) { alert('Esse estilo já existe.'); return; }
+  genres.push(name);
+  save(KEY_GENRES, genres);
+  activeGenre = name;
+  closeModal('genre-overlay');
+  populateGenreSelect();
+  renderTabs();
+  renderGrid();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close overlay on bg click
+['song-overlay','genre-overlay'].forEach(id => {
+  document.getElementById(id).addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal(id);
+  });
+});
+
+// Search / filters
+document.getElementById('search-input').addEventListener('input', renderGrid);
+document.getElementById('album-filter').addEventListener('change', renderGrid);
+document.getElementById('status-filter').addEventListener('change', renderGrid);
+
+// f-art manual override clears auto-fetch
+document.getElementById('f-art').addEventListener('input', () => {
+  const v = document.getElementById('f-art').value.trim();
+  const preview = document.getElementById('art-preview');
+  if (v) { preview.src = v; preview.style.display = 'block'; document.getElementById('art-status').textContent = 'Capa personalizada.'; }
+  else { preview.style.display = 'none'; }
+});
+
+// ─── SERVICE WORKER ───────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderTabs();
+renderGrid();
+</script>
+</body>
+</html>
